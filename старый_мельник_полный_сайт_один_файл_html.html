@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Старый Мельник — официальный магазин</title>
+  <meta name="description" content="Старый Мельник — свежий вкус каждый день. Каталог, доставка, акции. 18+." />
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root{
+      --bg:#0b0b0f; --panel:#111219; --muted:#b9bfd3; --text:#f7f7fb;
+      --brand:#f5c54b; --brand-2:#d48a10; --line:rgba(255,255,255,.08);
+      --ok:#22c55e; --err:#ef4444;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial,"Apple Color Emoji","Segoe UI Emoji"}
+    a{color:inherit;text-decoration:none}
+    .container{max-width:1200px;margin:0 auto;padding:0 16px}
+    .btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:14px;padding:14px 20px;font-weight:700;background:var(--brand);color:#121212;cursor:pointer}
+    .btn.outline{background:transparent;color:var(--text);border:1px solid var(--line)}
+    .btn:active{transform:translateY(1px)}
+    header{position:sticky;top:0;z-index:40;background:rgba(11,11,15,.65);backdrop-filter:saturate(140%) blur(10px);border-bottom:1px solid var(--line)}
+    .nav{display:flex;align-items:center;justify-content:space-between;padding:14px 0}
+    .brand{display:flex;align-items:center;gap:10px}
+    .brand svg{width:28px;height:28px}
+    .menu{display:none;gap:18px}
+    .city{display:none;align-items:center;gap:8px;border:1px solid var(--line);background:#0f1016;border-radius:12px;padding:8px 10px;color:var(--muted)}
+    .city input{background:transparent;border:0;outline:none;color:var(--text);width:120px}
+    .cart-btn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:12px;padding:10px 12px}
+    .badge{background:rgba(255,255,255,.15);padding:2px 6px;border-radius:8px;font-size:12px}
+
+    @media(min-width:860px){.menu{display:flex}.city{display:flex}}
+
+    /* Hero */
+    .hero{position:relative;overflow:hidden}
+    .glow{position:absolute;inset:-20%;background:radial-gradient(70% 40% at 50% 0%, rgba(245,197,75,.20), transparent 60%);filter:blur(40px);z-index:-1}
+    .hero-grid{display:grid;gap:28px;padding:56px 0}
+    @media(min-width:860px){.hero-grid{grid-template-columns:1.05fr .95fr;align-items:center;padding:84px 0}}
+    h1{font-size:40px;line-height:1.05;margin:0}
+    @media(min-width:860px){h1{font-size:62px}}
+    .lead{color:var(--muted);max-width:640px}
+
+    /* Sections */
+    section{padding:72px 0}
+    h2{margin:0 0 22px;font-size:28px}
+    .grid-3{display:grid;gap:18px}
+    @media(min-width:860px){.grid-3{grid-template-columns:repeat(3,1fr)}}
+    .card{border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02));border-radius:18px;padding:18px}
+
+    /* Catalog */
+    .product{display:flex;flex-direction:column;align-items:center;text-align:center}
+    .price{font-size:26px;font-weight:800}
+    .pill{border:1px solid var(--line);border-radius:10px;padding:6px 10px;color:var(--muted);font-size:12px}
+
+    /* CTA block */
+    .cta{border:1px solid var(--line);border-radius:26px;padding:24px;background:linear-gradient(135deg,rgba(245,197,75,.14),rgba(255,255,255,.04))}
+
+    /* Footer */
+    footer{border-top:1px solid var(--line);background:#0f1016}
+
+    /* Drawer */
+    .drawer{position:fixed;inset:0;display:none}
+    .drawer.open{display:flex}
+    .drawer .backdrop{flex:1;background:rgba(8,9,12,.6)}
+    .drawer .panel{width:100%;max-width:420px;background:#0c0d12;border-left:1px solid var(--line);padding:18px;overflow:auto}
+
+    .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:12px}
+    .qty button{width:34px;height:34px;background:transparent;color:var(--text);border:0}
+    .qty input{width:52px;height:34px;background:transparent;border:0;text-align:center;color:var(--text)}
+
+    /* Age gate */
+    .age{position:fixed;inset:0;display:grid;place-items:center;background:rgba(10,10,12,.92)}
+    .age .box{width:min(560px,92vw);border:1px solid var(--line);background:#0f1016;border-radius:18px;padding:22px;text-align:center}
+
+    /* Helpers */
+    .muted{color:var(--muted)}
+    .xs{font-size:12px}
+    .sm{font-size:14px}
+    .mb-2{margin-bottom:8px}.mb-3{margin-bottom:12px}.mb-4{margin-bottom:16px}.mb-6{margin-bottom:24px}.mt-2{margin-top:8px}.mt-6{margin-top:24px}
+    .w-100{width:100%}
+    .field{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0b0c12;color:var(--text)}
+    .danger{color:var(--err)}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#top" aria-label="Старый Мельник">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 2v6M9 4h6" opacity=".6"/><path d="M4 14h16v6H4z"/><path d="M8 14V8h8v6" opacity=".6"/></svg>
+        <div>
+          <div style="font-weight:800">Старый Мельник</div>
+          <div class="xs muted">официальный магазин</div>
+        </div>
+      </a>
+      <nav class="menu">
+        <a href="#about" class="muted">О бренде</a>
+        <a href="#catalog" class="muted">Каталог</a>
+        <a href="#reviews" class="muted">Отзывы</a>
+        <a href="#contacts" class="muted">Контакты</a>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="city">
+          <span class="xs">Город</span>
+          <input id="city" placeholder="Ваш город" value="Москва" aria-label="Город" />
+        </div>
+        <button id="openCart" class="cart-btn" aria-haspopup="dialog" aria-controls="cartDrawer">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 4h2l2 12h10l2-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></svg>
+          <span class="sm">Корзина</span>
+          <span id="cartCount" class="badge xs" aria-live="polite">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="glow" aria-hidden="true"></div>
+      <div class="container hero-grid">
+        <div>
+          <span class="xs" style="color:var(--brand)">Новинка сезона</span>
+          <h1 class="mt-2">Светлое настроение — <span style="color:var(--brand)">каждый день</span></h1>
+          <p class="lead mt-2">«Старый Мельник» — это гармония мягкого солода и благородного хмеля. Выбирай формат и заказывай с доставкой.</p>
+          <div class="mt-6" style="display:flex;flex-wrap:wrap;gap:12px">
+            <button class="btn" onclick="addToCart('lager-05')">Заказать сейчас</button>
+            <a href="#catalog" class="btn outline">Смотреть каталог</a>
+          </div>
+          <div class="xs muted mt-2">18+ Употребление алкоголя вредит вашему здоровью</div>
+        </div>
+        <div>
+          <div class="card" style="padding:22px">
+            <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px">
+              <div class="card">"+
+"                <svg viewBox='0 0 120 220' style='width:100%;height:auto'>
+                  <defs><linearGradient id='g1' x1='0' x2='0' y1='0' y2='1'><stop offset='0%' stop-color='#fde68a' stop-opacity='.9'/><stop offset='100%' stop-color='#f59e0b' stop-opacity='.9'/></linearGradient></defs>
+                  <rect x='50' y='5' width='20' height='30' rx='4' fill='#92400e'/>
+                  <rect x='40' y='35' width='40' height='10' rx='4' fill='#f59e0b'/>
+                  <rect x='30' y='45' width='60' height='160' rx='10' fill='url(#g1)' stroke='#fbbf24' stroke-opacity='.6'/>
+                  <circle cx='60' cy='120' r='18' fill='#111827' opacity='.35'/>
+                  <text x='60' y='124' text-anchor='middle' font-size='10' fill='#fde68a' font-weight='bold'>Светлое</text>
+                </svg>
+              </div>
+              <div class="card" style="display:grid;place-items:center">
+                <svg viewBox='0 0 120 200' style='width:100%;height:auto'>
+                  <defs><linearGradient id='g2' x1='0' x2='0' y1='0' y2='1'><stop offset='0%' stop-color='#fcd34d' stop-opacity='.95'/><stop offset='100%' stop-color='#d97706' stop-opacity='.95'/></linearGradient></defs>
+                  <rect x='30' y='10' width='60' height='180' rx='12' fill='url(#g2)' stroke='#f59e0b' stroke-opacity='.5'/>
+                  <rect x='40' y='10' width='40' height='8' rx='4' fill='#9ca3af'/>
+                  <circle cx='60' cy='110' r='18' fill='#111827' opacity='.35'/>
+                  <text x='60' y='114' text-anchor='middle' font-size='10' fill='#fde68a' font-weight='bold'>1 л</text>
+                </svg>
+              </div>
+            </div>
+            <div class="card mt-2" style="text-align:center;color:var(--muted)">Свежесть, качество, доставка</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="about">
+      <div class="container">
+        <h2>О бренде</h2>
+        <div class="grid-3">
+          <div class="card"><strong>Свежесть</strong><p class="muted">Фильтрация и холодное созревание сохраняют чистый вкус.</p></div>
+          <div class="card"><strong>Качество</strong><p class="muted">Отборный солод и благородный хмель в каждой партии.</p></div>
+          <div class="card"><strong>Доставка</strong><p class="muted">Курьером в день заказа или самовывоз из пунктов выдачи.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="catalog">
+      <div class="container">
+        <h2>Каталог</h2>
+        <div class="grid-3" id="catalogGrid"><!-- filled by JS --></div>
+      </div>
+    </section>
+
+    <section id="reviews">
+      <div class="container">
+        <h2>Отзывы</h2>
+        <div class="grid-3">
+          <div class="card"><div class="row"><div class="badge">А</div><div><strong>Алексей</strong><div class="xs muted">Проверенный покупатель</div></div></div><p class="muted mt-2">Очень мягкое и питкое. Беру по акции упаковками.</p></div>
+          <div class="card"><div class="row"><div class="badge">М</div><div><strong>Марина</strong><div class="xs muted">Проверенный покупатель</div></div></div><p class="muted mt-2">Безалкогольное понравилось — вкусно и можно за рулём не переживать.</p></div>
+          <div class="card"><div class="row"><div class="badge">И</div><div><strong>Игорь</strong><div class="xs muted">Проверенный покупатель</div></div></div><p class="muted mt-2">Доставка в день заказа, всё холодное, как я люблю.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="container cta">
+      <div style="display:grid;gap:18px;grid-template-columns:1.2fr .8fr">
+        <div>
+          <h2 style="margin:0">Закажи сейчас — получи 10% на первый заказ</h2>
+          <p class="muted">Скидка применяется автоматически в корзине. Доступно для новых клиентов.</p>
+          <button class="btn" onclick="addToCart('lager-1l')">Получить скидку</button>
+          <div class="xs muted mt-2">18+. Оформляя заказ, вы подтверждаете, что вам есть 18 лет.</div>
+        </div>
+        <div class="card" style="display:grid;place-items:center">Витрина с ассортиментом «Старый Мельник»</div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="contacts">
+    <div class="container" style="display:grid;gap:18px;grid-template-columns:repeat(4,1fr);padding:36px 0">
+      <div>
+        <div class="brand"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 2v6M9 4h6" opacity=".6"/><path d="M4 14h16v6H4z"/><path d="M8 14V8h8v6" opacity=".6"/></svg><strong>Старый Мельник</strong></div>
+        <p class="muted mt-2">Официальная онлайн-витрина. Продажа осуществляется партнёрами с лицензией.</p>
+        <p class="xs muted">18+ Чрезмерное употребление алкоголя вредит вашему здоровью.</p>
+      </div>
+      <div>
+        <strong>Навигация</strong>
+        <div class="mt-2"><a class="muted" href="#about">О бренде</a><br/><a class="muted" href="#catalog">Каталог</a><br/><a class="muted" href="#reviews">Отзывы</a></div>
+      </div>
+      <div>
+        <strong>Контакты</strong>
+        <div class="muted mt-2">Тел: +7 (800) 000‑00‑00<br/>Почта: shop@oldmill.ru<br/>Адрес: Ул. Пивоваренная, 1</div>
+      </div>
+      <div>
+        <strong>Соцсети</strong>
+        <div class="mt-2"><a class="muted" href="#">VK</a> · <a class="muted" href="#">Telegram</a> · <a class="muted" href="#">YouTube</a></div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Cart Drawer -->
+  <div id="cartDrawer" class="drawer" role="dialog" aria-modal="true" aria-label="Корзина">
+    <div class="backdrop" onclick="toggleCart(false)"></div>
+    <div class="panel">
+      <div class="row mb-4"><h3 style="margin:0">Корзина</h3><button class="btn outline" onclick="toggleCart(false)">Закрыть</button></div>
+      <div id="cartItems" class="mb-4"></div>
+      <div class="row"><span class="muted">Итого</span><strong id="cartTotal" style="font-size:22px">0₽</strong></div>
+      <form id="checkout" class="mt-6" onsubmit="event.preventDefault();submitOrder();">
+        <div class="row"><input class="field" placeholder="Имя" required><input class="field" placeholder="Фамилия" required></div>
+        <input class="field mt-2" placeholder="Телефон" required>
+        <input class="field mt-2" placeholder="Email" type="email" required>
+        <input class="field mt-2" placeholder="Адрес доставки" required>
+        <div class="row mt-2"><input class="field" placeholder="Подъезд/этаж"><input class="field" placeholder="Квартира"></div>
+        <label class="mt-2 xs muted" style="display:flex;align-items:center;gap:8px"><input id="ageConfirm" type="checkbox" required>Мне уже исполнилось 18 лет</label>
+        <button class="btn w-100 mt-2" type="submit">Оформить заказ</button>
+        <div class="xs muted mt-2">Размещая заказ, вы подтверждаете, что покупаете продукцию только для личного потребления и вам исполнилось 18 лет.</div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Age Gate -->
+  <div id="ageGate" class="age" hidden>
+    <div class="box">
+      <div style="width:48px;margin:0 auto;color:var(--brand)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 2v6M9 4h6" opacity=".6"/><path d="M4 14h16v6H4z"/><path d="M8 14V8h8v6" opacity=".6"/></svg>
+      </div>
+      <h3 style="margin:8px 0 0">Подтвердите возраст</h3>
+      <p class="muted">Сайт содержит информацию о продукции 18+. Подтвердите, что вам уже исполнилось 18 лет.</p>
+      <label class="mt-2 xs muted" style="display:inline-flex;align-items:center;gap:8px"><input id="ageGateCheckbox" type="checkbox">Мне исполнилось 18 лет</label>
+      <div class="mt-3" style="display:flex;justify-content:center;gap:10px">
+        <button class="btn" id="ageGateEnter" disabled>Войти</button>
+        <a class="btn outline" href="https://google.com">Покинуть сайт</a>
+      </div>
+      <div class="xs muted mt-2">ООО «Пример». Продажа алкоголя только совершеннолетним. Пейте ответственно.</div>
+    </div>
+  </div>
+
+  <script>
+    // ---------------------- ДАННЫЕ ----------------------
+    const PRODUCTS=[
+      {id:'lager-05', title:'Старый Мельник Светлое 0.5 л', volume:'0.5 л', abv:'4.5%', price:119, badge:'Хит', type:'bottle', desc:'Классический лагер с мягкой хмелевой горчинкой и чистым солодовым вкусом.'},
+      {id:'lager-1l', title:'Старый Мельник Светлое 1 л', volume:'1 л', abv:'4.5%', price:189, badge:'Выгода', type:'can', desc:'Удобная большая банка для компаний. Освежающий профиль, ровное тело.'},
+      {id:'nonalc-05', title:'Старый Мельник Безалкогольное 0.5 л', volume:'0.5 л', abv:'<0.5%', price:109, badge:'0%', type:'bottle', desc:'Легкий солодовый вкус, освежающее послевкусие — без алкоголя.'}
+    ];
+
+    const cart=[]; // {id, qty}
+
+    // ---------------------- ВСПОМОГАТЕЛЬНОЕ ----------------------
+    const $=sel=>document.querySelector(sel);
+    function formatPrice(x){return x.toLocaleString('ru-RU')+'₽'}
+    function productIcon(type,label){
+      if(type==='can') return `
+        <svg viewBox='0 0 120 200' style='width:100%;height:auto'>
+          <defs><linearGradient id='g2' x1='0' x2='0' y1='0' y2='1'><stop offset='0%' stop-color='#fcd34d' stop-opacity='.95'/><stop offset='100%' stop-color='#d97706' stop-opacity='.95'/></linearGradient></defs>
+          <rect x='30' y='10' width='60' height='180' rx='12' fill='url(#g2)' stroke='#f59e0b' stroke-opacity='.5'/>
+          <rect x='40' y='10' width='40' height='8' rx='4' fill='#9ca3af'/>
+          <circle cx='60' cy='110' r='18' fill='#111827' opacity='.35'/>
+          <text x='60' y='114' text-anchor='middle' font-size='10' fill='#fde68a' font-weight='bold'>${label||''}</text>
+        </svg>`;
+      return `
+        <svg viewBox='0 0 120 220' style='width:100%;height:auto'>
+          <defs><linearGradient id='g1' x1='0' x2='0' y1='0' y2='1'><stop offset='0%' stop-color='#fde68a' stop-opacity='.9'/><stop offset='100%' stop-color='#f59e0b' stop-opacity='.9'/></linearGradient></defs>
+          <rect x='50' y='5' width='20' height='30' rx='4' fill='#92400e'/>
+          <rect x='40' y='35' width='40' height='10' rx='4' fill='#f59e0b'/>
+          <rect x='30' y='45' width='60' height='160' rx='10' fill='url(#g1)' stroke='#fbbf24' stroke-opacity='.6'/>
+          <circle cx='60' cy='120' r='18' fill='#111827' opacity='.35'/>
+          <text x='60' y='124' text-anchor='middle' font-size='10' fill='#fde68a' font-weight='bold'>${label||''}</text>
+        </svg>`;
+    }
+
+    // ---------------------- РЕНДЕР КАТАЛОГА ----------------------
+    function renderCatalog(){
+      const grid=$('#catalogGrid'); grid.innerHTML='';
+      PRODUCTS.forEach(p=>{
+        const el=document.createElement('div');
+        el.className='card product';
+        el.innerHTML=`
+          ${p.badge?`<span class='badge' style='position:absolute;margin-left:auto;right:14px'>${p.badge}</span>`:''}
+          <div style='height:190px;width:100%'>${productIcon(p.type, p.type==='can'?'1 л':p.abv==='\u003c0.5%'?'0%':'Светлое')}</div>
+          <h3 style='margin:8px 0 0'>${p.title}</h3>
+          <p class='muted sm' style='margin:6px 0'>${p.desc}</p>
+          <div class='row sm muted'><span class='pill'>${p.volume}</span><span class='pill'>ABV ${p.abv}</span></div>
+          <div class='row mt-2'><div class='price'>${formatPrice(p.price)}</div><button class='btn' onclick="addToCart('${p.id}')">В корзину</button></div>`;
+        grid.appendChild(el);
+      });
+    }
+
+    // ---------------------- КОРЗИНА ----------------------
+    function addToCart(id){
+      const found=cart.find(i=>i.id===id); if(found) found.qty++; else cart.push({id,qty:1});
+      updateCartUI();
+    }
+    function setQty(id,qty){qty=Math.max(1,qty|0); const it=cart.find(i=>i.id===id); if(it){it.qty=qty; updateCartUI();}}
+    function removeItem(id){const i=cart.findIndex(x=>x.id===id); if(i>-1){cart.splice(i,1); updateCartUI();}}
+    function calcTotal(){return cart.reduce((s,i)=>{const p=PRODUCTS.find(x=>x.id===i.id);return s+(p?p.price:0)*i.qty},0)}
+
+    function updateCartUI(){
+      // count
+      $('#cartCount').textContent=cart.reduce((s,i)=>s+i.qty,0);
+      // items
+      const box=$('#cartItems'); box.innerHTML='';
+      if(cart.length===0){ box.innerHTML=`<div class='muted'>Ваша корзина пуста.</div>`; }
+      cart.forEach(it=>{
+        const p=PRODUCTS.find(x=>x.id===it.id); if(!p) return;
+        const row=document.createElement('div');
+        row.className='card';
+        row.innerHTML=`
+          <div class='row'>
+            <div>
+              <div style='font-weight:600'>${p.title}</div>
+              <div class='xs muted'>${p.volume} • ${p.abv}</div>
+            </div>
+            <div class='qty'>
+              <button aria-label='Уменьшить' onclick="setQty('${it.id}', ${it.qty-1})">−</button>
+              <input type='number' min='1' value='${it.qty}' oninput="setQty('${it.id}', this.value)" />
+              <button aria-label='Увеличить' onclick="setQty('${it.id}', ${it.qty+1})">+</button>
+            </div>
+            <div style='text-align:right'>
+              <div style='font-weight:700'>${formatPrice(p.price*it.qty)}</div>
+              <button class='xs danger' style='background:none;border:0;cursor:pointer' onclick="removeItem('${it.id}')">Удалить</button>
+            </div>
+          </div>`;
+        box.appendChild(row);
+      });
+      // total
+      $('#cartTotal').textContent=formatPrice(calcTotal());
+    }
+
+    function toggleCart(open){
+      const d=$('#cartDrawer');
+      d.classList.toggle('open', !!open);
+      if(open) d.querySelector('input,button,select,textarea')?.focus();
+    }
+
+    $('#openCart').addEventListener('click',()=>toggleCart(true));
+
+    function submitOrder(){
+      const age=$('#ageConfirm');
+      if(!age.checked){alert('Подтвердите, что вам 18+'); return;}
+      if(cart.length===0){alert('Добавьте товары в корзину'); return;}
+      alert('Заказ оформлен! (демо)');
+      cart.splice(0,cart.length); updateCartUI(); toggleCart(false);
+    }
+
+    // ---------------------- AGE GATE ----------------------
+    (function initAgeGate(){
+      const gate=$('#ageGate');
+      const ok=localStorage.getItem('oldmill_ageok');
+      if(ok==='1'){gate.hidden=true; return;}
+      gate.hidden=false;
+      const cb=$('#ageGateCheckbox'); const btn=$('#ageGateEnter');
+      cb.addEventListener('change',()=>{btn.disabled=!cb.checked});
+      btn.addEventListener('click',()=>{if(!cb.checked) return; localStorage.setItem('oldmill_ageok','1'); gate.hidden=true;})
+    })();
+
+    // ---------------------- BOOT ----------------------
+    renderCatalog(); updateCartUI();
+  </script>
+</body>
+</html>
