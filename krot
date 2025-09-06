@@ -1,0 +1,509 @@
+import React, { useMemo, useState, useEffect } from "react";
+
+// Старый Мельник — одностраничный лендинг
+// Технологии: React + TailwindCSS
+// Как использовать:
+// 1) Создай проект: npm create vite@latest my-site -- --template react
+// 2) Установи Tailwind по официальной инструкции и включи классы в index.css
+// 3) Замени содержимое App.jsx этим компонентом ИЛИ импортни как <OldMillBeerLanding />
+// 4) npm run dev
+
+const PRODUCTS = [
+  {
+    id: "lager-05",
+    title: "Старый Мельник Светлое 0.5 л",
+    volume: "0.5 л",
+    abv: "4.5%",
+    price: 119,
+    badge: "Хит",
+    image: BeerBottleSVG({ label: "Светлое" }),
+    desc:
+      "Классический лагер с мягкой хмелевой горчинкой и чистым солодовым вкусом.",
+  },
+  {
+    id: "lager-1l",
+    title: "Старый Мельник Светлое 1 л",
+    volume: "1 л",
+    abv: "4.5%",
+    price: 189,
+    badge: "Выгода",
+    image: BeerCanSVG({ label: "1 л" }),
+    desc:
+      "Удобная большая банка для компаний. Освежающий профиль, ровное тело.",
+  },
+  {
+    id: "nonalc-05",
+    title: "Старый Мельник Безалкогольное 0.5 л",
+    volume: "0.5 л",
+    abv: "<0.5%",
+    price: 109,
+    badge: "0%",
+    image: BeerBottleSVG({ label: "0%" }),
+    desc:
+      "Легкий солодовый вкус, освежающее послевкусие — без алкоголя.",
+  },
+];
+
+const FEATURES = [
+  {
+    title: "Свежесть",
+    text: "Фильтрация и холодное созревание сохраняют чистый вкус.",
+  },
+  {
+    title: "Качество",
+    text: "Отборный солод и благородный хмель в каждой партии.",
+  },
+  {
+    title: "Доставка",
+    text: "Курьером в день заказа или самовывоз из пунктов выдачи.",
+  },
+];
+
+export default function OldMillBeerLanding() {
+  const [cart, setCart] = useState([]); // {id, qty}
+  const [ageOk, setAgeOk] = useState(false);
+  const [showCheckout, setShowCheckout] = useState(false);
+  const [city, setCity] = useState("Москва");
+
+  useEffect(() => {
+    // Имитация проверки возраста из localStorage
+    const ok = localStorage.getItem("oldmill_ageok");
+    if (ok === "1") setAgeOk(true);
+  }, []);
+
+  const addToCart = (id) => {
+    setCart((prev) => {
+      const found = prev.find((p) => p.id === id);
+      if (found) return prev.map((p) => (p.id === id ? { ...p, qty: p.qty + 1 } : p));
+      return [...prev, { id, qty: 1 }];
+    });
+  };
+
+  const setQty = (id, qty) => {
+    setCart((prev) => prev.map((p) => (p.id === id ? { ...p, qty: Math.max(1, qty) } : p)));
+  };
+
+  const removeFromCart = (id) => setCart((prev) => prev.filter((p) => p.id !== id));
+
+  const total = useMemo(() => {
+    return cart.reduce((sum, item) => {
+      const prod = PRODUCTS.find((p) => p.id === item.id);
+      return sum + (prod?.price || 0) * item.qty;
+    }, 0);
+  }, [cart]);
+
+  return (
+    <div className="min-h-screen bg-neutral-950 text-white">
+      <SiteHeader city={city} setCity={setCity} onCheckout={() => setShowCheckout(true)} cartCount={cart.reduce((a, b) => a + b.qty, 0)} />
+
+      <Hero onBuy={() => addToCart(PRODUCTS[0].id)} />
+
+      <Section id="about" title="О бренде">
+        <div className="grid gap-6 md:grid-cols-3">
+          {FEATURES.map((f) => (
+            <div key={f.title} className="rounded-2xl border border-white/10 bg-white/5 p-6 backdrop-blur">
+              <h3 className="text-xl font-semibold">{f.title}</h3>
+              <p className="mt-2 text-white/80">{f.text}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section id="catalog" title="Каталог">
+        <div className="grid gap-6 md:grid-cols-3">
+          {PRODUCTS.map((p) => (
+            <ProductCard key={p.id} product={p} onAdd={() => addToCart(p.id)} />
+          ))}
+        </div>
+      </Section>
+
+      <Section id="reviews" title="Отзывы">
+        <div className="grid gap-6 md:grid-cols-3">
+          <ReviewCard name="Алексей" text="Очень мягкое и питкое. Беру по акции упаковками." />
+          <ReviewCard name="Марина" text="Безалкогольное понравилось — вкусно и можно за рулём не переживать." />
+          <ReviewCard name="Игорь" text="Доставка в день заказа, всё холодное, как я люблю." />
+        </div>
+      </Section>
+
+      <CtaBlock onBuy={() => addToCart(PRODUCTS[1].id)} />
+
+      <SiteFooter />
+
+      {/* Checkout Drawer */}
+      {showCheckout && (
+        <CheckoutDrawer
+          cart={cart}
+          onClose={() => setShowCheckout(false)}
+          setQty={setQty}
+          removeItem={removeFromCart}
+          total={total}
+        />
+      )}
+
+      {/* Age Gate */}
+      {!ageOk && <AgeGate onConfirm={() => { setAgeOk(true); localStorage.setItem("oldmill_ageok", "1"); }} />}
+    </div>
+  );
+}
+
+function SiteHeader({ onCheckout, cartCount, city, setCity }) {
+  return (
+    <header className="sticky top-0 z-40 border-b border-white/10 bg-neutral-950/70 backdrop-blur">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 md:py-4">
+        <a href="#top" className="flex items-center gap-3">
+          <MillIcon />
+          <div className="leading-tight">
+            <div className="text-lg font-bold">Старый Мельник</div>
+            <div className="text-xs text-white/60">официальный магазин</div>
+          </div>
+        </a>
+        <nav className="hidden items-center gap-6 md:flex">
+          <a href="#about" className="text-white/80 hover:text-white">О бренде</a>
+          <a href="#catalog" className="text-white/80 hover:text-white">Каталог</a>
+          <a href="#reviews" className="text-white/80 hover:text-white">Отзывы</a>
+          <a href="#contacts" className="text-white/80 hover:text-white">Контакты</a>
+        </nav>
+        <div className="flex items-center gap-3">
+          <div className="hidden items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 md:flex">
+            <span className="text-xs text-white/60">Город</span>
+            <input
+              className="w-24 bg-transparent text-sm outline-none placeholder:text-white/40"
+              placeholder="Ваш город"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+            />
+          </div>
+          <button onClick={onCheckout} className="group flex items-center gap-2 rounded-xl border border-white/10 bg-white/10 px-3 py-2 hover:bg-white/15">
+            <CartIcon />
+            <span className="text-sm">Корзина</span>
+            {cartCount > 0 && (
+              <span className="rounded-md bg-white/20 px-2 py-0.5 text-xs">{cartCount}</span>
+            )}
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function Hero({ onBuy }) {
+  return (
+    <section className="relative overflow-hidden">
+      <div className="absolute inset-0 -z-10">
+        <div className="absolute left-1/2 top-0 h-[60rem] w-[60rem] -translate-x-1/2 rounded-full bg-gradient-to-b from-amber-300/20 to-transparent blur-3xl" />
+      </div>
+      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-16 md:grid-cols-2 md:py-24">
+        <div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-amber-300">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-amber-300" /> Новинка сезона
+          </div>
+          <h1 className="mt-4 text-4xl font-extrabold tracking-tight md:text-6xl">Светлое настроение — <span className="text-amber-300">каждый день</span></h1>
+          <p className="mt-4 max-w-xl text-white/80">
+            «Старый Мельник» — это про баланс вкуса: ровная горчинка, мягкий солод и освежающий финиш. Выбирай формат и заказывай с доставкой.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <button onClick={onBuy} className="rounded-2xl bg-amber-300 px-6 py-3 font-semibold text-neutral-900 transition hover:opacity-90">Заказать сейчас</button>
+            <a href="#catalog" className="rounded-2xl border border-white/15 px-6 py-3 font-semibold hover:bg-white/10">Смотреть каталог</a>
+          </div>
+          <div className="mt-6 text-xs text-white/60">18+ Употребление алкоголя вредит вашему здоровью</div>
+        </div>
+        <div className="relative">
+          <div className="mx-auto max-w-md">
+            <BottleHeroArt />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Section({ id, title, children }) {
+  return (
+    <section id={id} className="mx-auto max-w-7xl px-4 py-16 md:py-20">
+      <div className="mb-8 flex items-end justify-between">
+        <h2 className="text-2xl font-bold md:text-3xl">{title}</h2>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function ProductCard({ product, onAdd }) {
+  return (
+    <div className="group relative overflow-hidden rounded-2xl border border-white/10 bg-white/5 p-6">
+      {product.badge && (
+        <span className="absolute right-3 top-3 rounded-full bg-amber-300 px-2 py-0.5 text-xs font-bold text-neutral-900">{product.badge}</span>
+      )}
+      <div className="flex flex-col items-center">
+        <div className="h-48 w-full">{product.image}</div>
+        <h3 className="mt-4 text-lg font-semibold">{product.title}</h3>
+        <p className="mt-1 text-sm text-white/70">{product.desc}</p>
+        <div className="mt-3 flex items-center gap-3 text-white/80">
+          <span className="rounded-md border border-white/10 px-2 py-1 text-xs">{product.volume}</span>
+          <span className="rounded-md border border-white/10 px-2 py-1 text-xs">ABV {product.abv}</span>
+        </div>
+        <div className="mt-5 flex w-full items-center justify-between">
+          <div className="text-2xl font-extrabold">{product.price}₽</div>
+          <button onClick={onAdd} className="rounded-xl border border-amber-300/40 bg-amber-300/20 px-4 py-2 font-semibold text-amber-200 hover:bg-amber-300/30">В корзину</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ReviewCard({ name, text }) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/5 p-6">
+      <div className="flex items-center gap-3">
+        <div className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-sm font-bold">
+          {name.slice(0, 1)}
+        </div>
+        <div>
+          <div className="font-semibold">{name}</div>
+          <div className="text-xs text-white/60">Проверенный покупатель</div>
+        </div>
+      </div>
+      <p className="mt-3 text-white/80">{text}</p>
+    </div>
+  );
+}
+
+function CtaBlock({ onBuy }) {
+  return (
+    <section className="relative mx-4 my-16 overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-amber-300/10 to-white/5 p-8 md:mx-auto md:max-w-7xl md:p-12">
+      <div className="absolute inset-0 -z-10 bg-[radial-gradient(800px_400px_at_0%_0%,rgba(251,191,36,0.15),transparent)]" />
+      <div className="grid items-center gap-8 md:grid-cols-2">
+        <div>
+          <h3 className="text-2xl font-bold md:text-3xl">Закажи сейчас — получи 10% на первый заказ</h3>
+          <p className="mt-2 text-white/80">Скидка применяется автоматически в корзине. Доступно для новых клиентов.</p>
+          <button onClick={onBuy} className="mt-6 rounded-2xl bg-amber-300 px-6 py-3 font-semibold text-neutral-900 hover:opacity-90">Получить скидку</button>
+          <div className="mt-3 text-xs text-white/60">18+. Отправляя заказ, вы подтверждаете, что вам есть 18 лет.</div>
+        </div>
+        <div className="mx-auto w-full max-w-md">
+          <div className="aspect-[4/3] w-full rounded-2xl border border-white/10 bg-white/5 p-6">
+            <div className="flex h-full items-center justify-center text-center text-white/70">
+              Витрина с ассортиментом «Старый Мельник»
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function SiteFooter() {
+  return (
+    <footer id="contacts" className="mt-20 border-t border-white/10 bg-white/5">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 md:grid-cols-4">
+        <div>
+          <div className="flex items-center gap-3">
+            <MillIcon />
+            <div className="text-lg font-bold">Старый Мельник</div>
+          </div>
+          <p className="mt-3 text-white/70">Официальная онлайн-витрина. Продажа осуществляется партнёрами с лицензией.</p>
+          <p className="mt-3 text-xs text-white/50">18+ Чрезмерное употребление алкоголя вредит вашему здоровью.</p>
+        </div>
+        <div>
+          <div className="font-semibold">Навигация</div>
+          <ul className="mt-3 space-y-2 text-white/80">
+            <li><a href="#about" className="hover:text-white">О бренде</a></li>
+            <li><a href="#catalog" className="hover:text-white">Каталог</a></li>
+            <li><a href="#reviews" className="hover:text-white">Отзывы</a></li>
+          </ul>
+        </div>
+        <div>
+          <div className="font-semibold">Контакты</div>
+          <ul className="mt-3 space-y-2 text-white/80">
+            <li>Тел: +7 (800) 000-00-00</li>
+            <li>Почта: shop@oldmill.ru</li>
+            <li>Адрес: Ул. Пивоваренная, 1</li>
+          </ul>
+        </div>
+        <div>
+          <div className="font-semibold">Соцсети</div>
+          <div className="mt-3 flex gap-3 text-white/70">
+            <a href="#" className="hover:text-white">VK</a>
+            <a href="#" className="hover:text-white">Telegram</a>
+            <a href="#" className="hover:text-white">YouTube</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+function CheckoutDrawer({ cart, onClose, setQty, removeItem, total }) {
+  const items = cart
+    .map((c) => ({ ...c, product: PRODUCTS.find((p) => p.id === c.id) }))
+    .filter((c) => c.product);
+
+  return (
+    <div className="fixed inset-0 z-50 flex">
+      <div className="h-full w-full" onClick={onClose} />
+      <div className="ml-auto h-full w-full max-w-md border-l border-white/10 bg-neutral-950 p-6 shadow-2xl">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-xl font-bold">Корзина</h3>
+          <button onClick={onClose} className="rounded-lg border border-white/10 px-3 py-1 text-white/80 hover:bg-white/10">Закрыть</button>
+        </div>
+        {items.length === 0 ? (
+          <div className="text-white/70">Ваша корзина пуста.</div>
+        ) : (
+          <div className="space-y-4">
+            {items.map((it) => (
+              <div key={it.id} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 p-4">
+                <div>
+                  <div className="font-semibold">{it.product.title}</div>
+                  <div className="text-sm text-white/60">{it.product.volume} • {it.product.abv}</div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button onClick={() => setQty(it.id, Math.max(1, it.qty - 1))} className="h-8 w-8 rounded-lg border border-white/10">-</button>
+                  <input
+                    type="number"
+                    className="h-8 w-14 rounded-lg border border-white/10 bg-transparent text-center"
+                    value={it.qty}
+                    onChange={(e) => setQty(it.id, parseInt(e.target.value || "1", 10))}
+                  />
+                  <button onClick={() => setQty(it.id, it.qty + 1)} className="h-8 w-8 rounded-lg border border-white/10">+</button>
+                </div>
+                <div className="text-right">
+                  <div className="font-semibold">{it.product.price * it.qty}₽</div>
+                  <button onClick={() => removeItem(it.id)} className="text-xs text-red-300 hover:underline">Удалить</button>
+                </div>
+              </div>
+            ))}
+            <div className="mt-4 flex items-center justify-between">
+              <div className="text-white/70">Итого</div>
+              <div className="text-2xl font-extrabold">{total}₽</div>
+            </div>
+            <CheckoutForm />
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CheckoutForm() {
+  return (
+    <form className="mt-6 space-y-3">
+      <div className="grid grid-cols-2 gap-3">
+        <input className="rounded-xl border border-white/10 bg-transparent px-3 py-2" placeholder="Имя" required />
+        <input className="rounded-xl border border-white/10 bg-transparent px-3 py-2" placeholder="Фамилия" required />
+      </div>
+      <input className="w-full rounded-xl border border-white/10 bg-transparent px-3 py-2" placeholder="Телефон" required />
+      <input className="w-full rounded-xl border border-white/10 bg-transparent px-3 py-2" placeholder="Email" type="email" required />
+      <input className="w-full rounded-xl border border-white/10 bg-transparent px-3 py-2" placeholder="Адрес доставки" required />
+      <div className="grid grid-cols-2 gap-3">
+        <input className="rounded-xl border border-white/10 bg-transparent px-3 py-2" placeholder="Подъезд/этаж" />
+        <input className="rounded-xl border border-white/10 bg-transparent px-3 py-2" placeholder="Квартира" />
+      </div>
+      <label className="flex items-center gap-2 text-sm text-white/80">
+        <input type="checkbox" required /> Мне уже исполнилось 18 лет
+      </label>
+      <button type="button" onClick={() => alert("Заказ оформлен! (демо)")} className="w-full rounded-2xl bg-amber-300 px-6 py-3 font-semibold text-neutral-900 hover:opacity-90">Оформить заказ</button>
+      <p className="text-xs text-white/50">Размещая заказ, вы подтверждаете, что покупаете продукцию только для личного потребления и вам исполнилось 18 лет.</p>
+    </form>
+  );
+}
+
+function AgeGate({ onConfirm }) {
+  const [checked, setChecked] = useState(false);
+  return (
+    <div className="fixed inset-0 z-[60] grid place-items-center bg-neutral-950/90 p-6">
+      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-neutral-900 p-6 text-center shadow-2xl">
+        <div className="mx-auto mb-4 w-16 text-amber-300">
+          <MillIcon />
+        </div>
+        <h3 className="text-2xl font-bold">Подтвердите возраст</h3>
+        <p className="mt-2 text-white/70">Сайт содержит информацию о продукции 18+. Подтвердите, что вам уже исполнилось 18 лет.</p>
+        <label className="mt-4 inline-flex items-center gap-2 text-sm text-white/80">
+          <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+          Мне исполнилось 18 лет
+        </label>
+        <div className="mt-6 flex items-center justify-center gap-3">
+          <button onClick={onConfirm} disabled={!checked} className="rounded-xl bg-amber-300 px-6 py-2 font-semibold text-neutral-900 disabled:cursor-not-allowed disabled:opacity-50">Войти</button>
+          <a href="https://google.com" className="rounded-xl border border-white/10 px-6 py-2 text-white/70 hover:bg-white/10">Покинуть сайт</a>
+        </div>
+        <p className="mt-3 text-xs text-white/50">ООО «Пример». Продажа алкоголя только совершеннолетним. Пейте ответственно.</p>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------ Иллюстрации ------------------------------ */
+
+function BottleHeroArt() {
+  return (
+    <div className="relative">
+      <div className="absolute -inset-8 -z-10 rounded-3xl bg-gradient-to-b from-amber-200/10 to-transparent blur-2xl" />
+      <div className="mx-auto grid max-w-sm gap-6 rounded-3xl border border-white/10 bg-white/5 p-6">
+        <div className="grid grid-cols-3 gap-3">
+          <div className="col-span-2 rounded-2xl border border-white/10 bg-white/5 p-4">
+            {BeerBottleSVG({ label: "Светлое" })}
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+            {BeerCanSVG({ label: "1 л" })}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+          <div className="text-center text-white/70">Свежесть, качество, доставка</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function BeerBottleSVG({ label = "" }) {
+  return (
+    <svg viewBox="0 0 120 220" className="mx-auto h-full w-auto">
+      <defs>
+        <linearGradient id="g1" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stopColor="#fde68a" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="#f59e0b" stopOpacity="0.9" />
+        </linearGradient>
+      </defs>
+      <rect x="50" y="5" width="20" height="30" rx="4" fill="#92400e" />
+      <rect x="40" y="35" width="40" height="10" rx="4" fill="#f59e0b" />
+      <rect x="30" y="45" width="60" height="160" rx="10" fill="url(#g1)" stroke="#fbbf24" strokeOpacity="0.6" />
+      <circle cx="60" cy="120" r="18" fill="#111827" opacity="0.35" />
+      <text x="60" y="124" textAnchor="middle" fontSize="10" fill="#fde68a" fontWeight="bold">{label}</text>
+    </svg>
+  );
+}
+
+function BeerCanSVG({ label = "" }) {
+  return (
+    <svg viewBox="0 0 120 200" className="mx-auto h-full w-auto">
+      <defs>
+        <linearGradient id="g2" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stopColor="#fcd34d" stopOpacity="0.95" />
+          <stop offset="100%" stopColor="#d97706" stopOpacity="0.95" />
+        </linearGradient>
+      </defs>
+      <rect x="30" y="10" width="60" height="180" rx="12" fill="url(#g2)" stroke="#f59e0b" strokeOpacity="0.5" />
+      <rect x="40" y="10" width="40" height="8" rx="4" fill="#9ca3af" />
+      <circle cx="60" cy="110" r="18" fill="#111827" opacity="0.35" />
+      <text x="60" y="114" textAnchor="middle" fontSize="10" fill="#fde68a" fontWeight="bold">{label}</text>
+    </svg>
+  );
+}
+
+function MillIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <path d="M12 2v6M9 4h6" opacity=".6" />
+      <path d="M4 14h16v6H4z" />
+      <path d="M8 14V8h8v6" opacity=".6" />
+    </svg>
+  );
+}
+
+function CartIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <path d="M3 4h2l2 12h10l2-8H6" />
+      <circle cx="9" cy="20" r="1" />
+      <circle cx="17" cy="20" r="1" />
+    </svg>
+  );
+}
